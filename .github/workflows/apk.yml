@@ -11,6 +11,10 @@ on:
         description: 'Website Link'
         required: true
         default: 'https://google.com'
+      logo_url:
+        description: 'App Logo Image Link (PNG/JPG)'
+        required: false
+        default: ''
 
 jobs:
   build:
@@ -24,13 +28,18 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Setup Project
+      - name: Setup Project & Logo
         run: |
           npm install
-          mkdir -p www
+          npm install @capacitor/assets
+          mkdir -p www assets
           echo "<h1>Loading...</h1>" > www/index.html
           printf '{"appId":"com.web2apk.app","appName":"%s","webDir":"www","server":{"url":"%s","cleartext":true}}' "${{ github.event.inputs.app_name }}" "${{ github.event.inputs.website_url }}" > capacitor.config.json
           npx cap add android
+          if [ -n "${{ github.event.inputs.logo_url }}" ]; then
+            curl -L "${{ github.event.inputs.logo_url }}" -o assets/icon.png
+            npx capacitor-assets generate --android
+          fi
           npx cap sync android
       - name: Build APK
         run: |
